@@ -325,11 +325,12 @@ pub fn run(p: &Params) -> Result<()> {
     let order: Vec<Oid> = walk.collect::<std::result::Result<_, _>>()?;
     if !p.quiet { println!("Base: {} (suse-commit {}), {} commits to expand", base_commit.id(), ks_base, order.len()); }
     if order.is_empty() {
-        if out.refname_to_id(&refname).is_err() {
+        // The target is already expanded as base_commit; make sure the branch points to it.
+        if out.refname_to_id(&refname).ok() == Some(base_commit.id()) {
+            println!("Already up to date");
+        } else {
             update_ref(&out, &refname, base_commit.id(), p.force)?;
             if !p.quiet { println!("{refname} -> {}", base_commit.id()); }
-        } else {
-            println!("Already up to date");
         }
         return Ok(());
     }
